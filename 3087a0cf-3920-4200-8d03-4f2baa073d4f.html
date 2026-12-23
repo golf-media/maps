@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Golf Media – Selected screens</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --gold: #ede183;
+      --dark: #1f2933;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: Inter, Arial, sans-serif;
+      color: var(--dark);
+      background: var(--bg);
+    }
+
+    #container {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #sidebar {
+      width: 280px;
+      background: rgba(255, 255, 255, 0.96);
+      border-right: 1px solid var(--border);
+      box-shadow: 8px 0 24px rgba(15, 23, 42, 0.08);
+      padding: 16px;
+      overflow-y: auto;
+      transition: transform 0.22s ease, width 0.22s ease, padding 0.22s ease;
+      z-index: 1000;
+    }
+
+    #sidebar.closed {
+      width: 0;
+      padding-left: 0;
+      padding-right: 0;
+      border: none;
+      transform: translateX(-100%);
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      margin-bottom: 14px;
+    }
+
+    .sidebar-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+
+    .sidebar-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .club-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #f3f0cf;
+      color: #5f520f;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    #club-search {
+      width: 100%;
+      box-sizing: border-box;
+      margin: 12px 0 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      font-size: 13px;
+      background: #ffffff;
+    }
+
+    #club-search:focus {
+      border-color: #cfb65e;
+      box-shadow: 0 0 0 3px rgba(207, 182, 94, 0.18);
+    }
+
+    #club-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-item {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      padding: 11px 12px;
+      background: var(--card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    .sidebar-item:hover {
+      transform: translateY(-1px);
+      border-color: #cfb65e;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.10);
+    }
+
+    .sidebar-item.active {
+      border-color: #cfb65e;
+      background: #fffbe6;
+    }
+
+    .sidebar-item:disabled {
+      cursor: default;
+      transform: none;
+    }
+
+    .club-name {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .club-address {
+      display: block;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    #map {
+      flex: 1;
+      min-width: 0;
+      background: #dbeafe;
+    }
+
+    #toggle-btn {
+      position: absolute;
+      top: 85px;
+      left: 298px;
+      z-index: 1001;
+      width: 38px;
+      height: 38px;
+      background: #00855e;
+      border: none;
+      cursor: pointer;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      transition: left 0.22s ease, transform 0.12s ease;
+      font-size: 22px;
+      font-weight: 900;
+      color: white;
+      text-align: center;
+    }
+
+    #toggle-btn:hover {
+      transform: scale(1.04);
+    }
+
+    #sidebar.closed ~ #toggle-btn {
+      left: 16px;
+    }
+
+    .leaflet-control-zoom {
+      border: none !important;
+      box-shadow: var(--shadow) !important;
+    }
+
+    .leaflet-control-zoom a {
+      border: none !important;
+      color: #111827 !important;
+      font-weight: 800;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .leaflet-popup-content {
+      margin: 14px;
+      width: 420px !important;
+    }
+
+    .popup-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .popup-address {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+
+    .leaflet-popup-content img {
+      width: 420px;
+      max-width: none;
+      border-radius: 12px;
+      display: block;
+    }
+
+    @media (max-width: 700px) {
+      #sidebar {
+        width: min(250px, 55vw);
+      }
+
+      #toggle-btn {
+        left: calc(min(250px, 55vw) + 18px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <h1 class="sidebar-title">Selected screens</h1>
+        <p class="sidebar-subtitle" id="map-status">Click a screen to see its location.</p>
+        <div class="club-count">
+          <span id="club-count-number">0</span> screens
+        </div>
+      </div>
+
+      <input id="club-search" type="text" placeholder="Search screen..." />
+      <div id="club-list"></div>
+    </aside>
+
+    <div id="map"></div>
+    <button id="toggle-btn" aria-label="Toggle sidebar">‹</button>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    const mapData = {"screens":[{"lat":51.29538,"lng":4.51761,"id":1,"name":"Brasschaat Open Golf & Country Club","address":"Miksebaan 248, 2930 Brasschaat, Brasschaat","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Miksebaan%20248%2C%202930%20Brasschaat%2C%20Brasschaat%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/brasschaat.jpg"},{"lat":51.13912,"lng":4.3635,"id":2,"name":"Cleydael Golf & Country Club","address":"Cleydaellaan 36, 2630 Aartselaar, Aartselaar","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Cleydaellaan%2036%2C%202630%20Aartselaar%2C%20Aartselaar%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/cleydael.jpg"},{"lat":51.15475,"lng":4.41736,"id":3,"name":"Golfclub Drie Eycken","address":"Drie Eikenstraat 510, 2650 Edegem, Edegem","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Drie%20Eikenstraat%20510%2C%202650%20Edegem%2C%20Edegem%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/drie-eycken.jpg"},{"lat":51.0475,"lng":4.55993,"id":4,"name":"Golfclub De Wijnvelden","address":"Bergstraat 74, 2861 Sint-Katelijne-Waver, Onze-Lieve-Vrouw-Waver","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Bergstraat%2074%2C%202861%20Sint-Katelijne-Waver%2C%20Onze-Lieve-Vrouw-Waver%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/de-wijnvelden.jpg"},{"lat":51.28781,"lng":5.2209,"id":6,"name":"Steenhoven Country Club","address":"Steenovens 89, 2400 Mol, Mol","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Steenovens%2089%2C%202400%20Mol%2C%20Mol%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/steenhoven.jpg"},{"lat":51.1297,"lng":4.83859,"id":8,"name":"Witbos Golf Club","address":"Witbos, 2200 Noorderwijk, Herentals","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Witbos%2C%202200%20Noorderwijk%2C%20Herentals%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/witbos.jpg"},{"lat":50.9149,"lng":4.47225,"id":9,"name":"Brabantse Golf","address":"Steenwagenstraat 11, 1820 Steenokkerzeel, Melsbroek","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Steenwagenstraat%2011%2C%201820%20Steenokkerzeel%2C%20Melsbroek%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/brabantse.jpg"},{"lat":51.00298,"lng":4.66884,"id":10,"name":"Royal Keerbergen Golf Club","address":"Vlieghavenlaan 50, 3140 Keerbergen, Keerbergen","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Vlieghavenlaan%2050%2C%203140%20Keerbergen%2C%20Keerbergen%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/keerbergen.jpg"},{"lat":50.90827,"lng":4.87142,"id":11,"name":"Winge Golf & Country Club","address":"Leuvensesteenweg 254, 3390 Tielt-Winge, Tielt-Winge","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Leuvensesteenweg%20254%2C%203390%20Tielt-Winge%2C%20Tielt-Winge%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/winge.jpg"},{"lat":50.84143,"lng":4.5127,"id":13,"name":"The National Golf Brussels - screen 1","address":"Du Roy de Blicquylaan 7, 1933 Zaventem, Sterrebeek","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Du%20Roy%20de%20Blicquylaan%207%2C%201933%20Zaventem%2C%20Sterrebeek%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/the-national.jpg"},{"lat":51.0526,"lng":5.15115,"id":14,"name":"Millennium Golf","address":"Donckstraat 30, 3583 Beringen, Beringen","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Donckstraat%2030%2C%203583%20Beringen%2C%20Beringen%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/millennium.jpg"},{"lat":50.93777,"lng":5.37277,"id":16,"name":"Golf Club Hasselt","address":"Vissenbroekstraat 15, 3500 Hasselt, Hasselt","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Vissenbroekstraat%2015%2C%203500%20Hasselt%2C%20Hasselt%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/hasselt.jpg"},{"lat":51.11517,"lng":2.69702,"id":18,"name":"Golf Ter Hille Koksijde","address":"Hof ter Hillestraat 2, 8670 Koksijde, Nieuwpoort","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Hof%20ter%20Hillestraat%202%2C%208670%20Koksijde%2C%20Nieuwpoort%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/koksijde.jpg"},{"lat":50.7185636825219,"lng":4.67489677017854,"id":23,"name":"Golf du Bercuit","address":"Les Gottes 3, 1390 Grez-Doiceau, Grez-Doiceau","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Les%20Gottes%203%2C%201390%20Grez-Doiceau%2C%20Grez-Doiceau%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/bercuit.jpg"},{"lat":50.56659,"lng":4.52784,"id":26,"name":"Golf de Rigenée","address":"Rue du Châtelet 62, 1495 Villers-la-Ville, Villers-la-Ville","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20du%20Ch%C3%A2telet%2062%2C%201495%20Villers-la-Ville%2C%20Villers-la-Ville%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/rigenee.jpg"},{"lat":50.54393,"lng":4.49857,"id":27,"name":"Golf de La Bruyère","address":"Rue Jumerée 1, 1495 Villers-la-Ville, Villers-La-Ville","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20Jumer%C3%A9e%201%2C%201495%20Villers-la-Ville%2C%20Villers-La-Ville%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/la-bruyere.jpg"},{"lat":50.50649,"lng":3.92713,"id":28,"name":"Royal Golf Club du Hainaut","address":"Rue de la Verrerie 2, 7050 Jurbise, Jurbise","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20de%20la%20Verrerie%202%2C%207050%20Jurbise%2C%20Jurbise%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/royal-hainaut.jpg"},{"lat":50.56967,"lng":5.55467,"id":32,"name":"Royal Golf Club Sart‑Tilman","address":"Route du Condroz 541, 4031 Liège, Liège","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Route%20du%20Condroz%20541%2C%204031%20Li%C3%A8ge%2C%20Li%C3%A8ge%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/sart-tilman.jpg"},{"lat":50.54203,"lng":5.68766,"id":33,"name":"Golf de Gomzé","address":"Rue sur Counachamps, 4140 Sprimont, Gomzé","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20sur%20Counachamps%2C%204140%20Sprimont%2C%20Gomz%C3%A9%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/gomze.jpg"},{"lat":50.50975,"lng":5.8784,"id":34,"name":"Royal Golf Club des Fagnes","address":"Chemin du Golf 1, 4900 Spa, Spa","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Chemin%20du%20Golf%201%2C%204900%20Spa%2C%20Spa%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/fagnes.jpg"},{"lat":50.6847406392557,"lng":5.93727947530942,"id":35,"name":"Golf & Country Club Henri‑Chapelle","address":"Rue Vivier 3, 4841 Welkenraedt, Welkenraedt","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20Vivier%203%2C%204841%20Welkenraedt%2C%20Welkenraedt%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/henri-chapelle.jpg"},{"lat":49.652965,"lng":5.737423,"id":37,"name":"Bois d’Arlon Golf Club Indoor","address":"Route de Virton 356, Arlon","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Route%20de%20Virton%20356%2C%20Arlon%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/bois-arlon-indoor.jpg"},{"lat":49.6466452604944,"lng":5.74519067046228,"id":38,"name":"Bois d’Arlon Golf Club Outdoor","address":"Route de Virton 356, Arlon","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Route%20de%20Virton%20356%2C%20Arlon%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/bois-arlon-outdoor.jpg"},{"lat":50.935751,"lng":4.08345,"id":39,"name":"Golfclub De Kluizen","address":"Zandberg 7, 9300 Aalst, Aalst","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Zandberg%207%2C%209300%20Aalst%2C%20Aalst%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/de-kluizen-aalst.jpg"},{"lat":51.3441193999112,"lng":3.30532641612729,"id":40,"name":"Knokke – Indoor Golf","address":"Sparrendreef 1A, 8300 Knokke-Heist, Knokke-Heist","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Sparrendreef%201A%2C%208300%20Knokke-Heist%2C%20Knokke-Heist%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/hannon-knokke.jpg"},{"lat":50.5036604856205,"lng":4.6702489388358,"id":43,"name":"Golf de Falnuée","address":"Rue Emile Pirson 55, 5032 Gembloux, Gembloux","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20Emile%20Pirson%2055%2C%205032%20Gembloux%2C%20Gembloux%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/falnuee.jpg"},{"lat":51.513630270956,"lng":5.75920931264167,"id":44,"name":"Golfbaan Stippelberg - screen 1","address":"Hooizak 7, 5761 RZ Bakel, Noord-Brabant","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Hooizak%207%2C%205761%20RZ%20Bakel%2C%20Noord-Brabant%2C%20Netherlands","imglink":""},{"lat":52.5027923732344,"lng":5.71764649357951,"id":45,"name":"Golfresidentie Dronten","address":"Golfresidentie 129, 8251 NW Dronten, Flevoland","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Golfresidentie%20129%2C%208251%20NW%20Dronten%2C%20Flevoland%2C%20Netherlands","imglink":""},{"lat":51.5316616704722,"lng":4.69726548222045,"id":47,"name":"Golfpark De Turfvaert","address":"Zwart Moerken 12, 4891 TK Rijsbergen, Noord-Brabant","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Zwart%20Moerken%2012%2C%204891%20TK%20Rijsbergen%2C%20Noord-Brabant%2C%20Netherlands","imglink":""},{"lat":50.7579733428185,"lng":5.94766499018276,"id":48,"name":"Golf Mergelhof","address":"Rue de Terstraeten 254, 4851 Plombières, Liège","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20de%20Terstraeten%20254%2C%204851%20Plombi%C3%A8res%2C%20Li%C3%A8ge%2C%20Belgium","imglink":""},{"lat":50.6614587099634,"lng":5.60940028354719,"id":50,"name":"Golf de Liège‑Bernalmont","address":"Rue Bernalmont 2, 4000 Liège, Liège","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20Bernalmont%202%2C%204000%20Li%C3%A8ge%2C%20Li%C3%A8ge%2C%20Belgium","imglink":""},{"lat":50.9350817442086,"lng":6.00935271684874,"id":51,"name":"Golf Resort Brunssummerheide","address":"Rimburgerweg 50, 6445 PA Brunssum, Limburg","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rimburgerweg%2050%2C%206445%20PA%20Brunssum%2C%20Limburg%2C%20Netherlands","imglink":""},{"lat":51.001761242631,"lng":4.21033021487264,"id":52,"name":"Golfclub Krokkebaas","address":"Kasteelstraat 161, 9255 Buggenhout, Buggenhout","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Kasteelstraat%20161%2C%209255%20Buggenhout%2C%20Buggenhout%2C%20Belgium","imglink":""},{"lat":52.66654,"lng":5.14729,"id":56,"name":"Golfbaan Westwoud","address":"Zittend 19, 1617 KS Westwoud, Nederland, Westwoud","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Zittend%2019%2C%201617%20KS%20Westwoud%2C%20Nederland%2C%20Westwoud%2C%20Netherlands","imglink":""},{"lat":52.30177,"lng":5.6899,"id":58,"name":"The Links Valley","address":"Jonkheer Doctor C.J. Sandbergweg 117, 3852 PT Ermelo, Nederland, Ermelo","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Jonkheer%20Doctor%20C.J.%20Sandbergweg%20117%2C%203852%20PT%20Ermelo%2C%20Nederland%2C%20Ermelo%2C%20Netherlands","imglink":""},{"lat":52.18716,"lng":4.50222,"id":59,"name":"Golfclub Kagerzoom","address":"Veerpolder 20, 2361 KV Warmond, Nederland, Warmond","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Veerpolder%2020%2C%202361%20KV%20Warmond%2C%20Nederland%2C%20Warmond%2C%20Netherlands","imglink":""},{"lat":51.62102,"lng":4.8693,"id":60,"name":"De Oosterhoutse","address":"Dukaatstraat 21, 4903 RN Oosterhout, Nederland, Oosterhout","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Dukaatstraat%2021%2C%204903%20RN%20Oosterhout%2C%20Nederland%2C%20Oosterhout%2C%20Netherlands","imglink":""},{"lat":51.44326,"lng":5.14794,"id":61,"name":"Golf Midden-Brabant","address":"Dunsedijk 1, 5085 ND Esbeek, Nederland, Esbeek","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Dunsedijk%201%2C%205085%20ND%20Esbeek%2C%20Nederland%2C%20Esbeek%2C%20Netherlands","imglink":""},{"lat":51.38286,"lng":5.96374,"id":62,"name":"De Peelse Golf","address":"Maasduinenweg 1, 5977 NP Evertsoord, Nederland, Evertsoord","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Maasduinenweg%201%2C%205977%20NP%20Evertsoord%2C%20Nederland%2C%20Evertsoord%2C%20Netherlands","imglink":""},{"lat":51.54806,"lng":4.87356,"id":63,"name":"Golfclub Princenbosch","address":"Bavelseweg 153, 5124 PX Molenschot, Nederland, Molenschot","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Bavelseweg%20153%2C%205124%20PX%20Molenschot%2C%20Nederland%2C%20Molenschot%2C%20Netherlands","imglink":""},{"lat":52.1806410079824,"lng":4.88333446107379,"id":66,"name":"Golfpark Wilnis","address":"Bovendijk 16A, 3648 NM Wilnis, Nederland, Wilnis","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Bovendijk%2016A%2C%203648%20NM%20Wilnis%2C%20Nederland%2C%20Wilnis%2C%20Netherlands","imglink":""},{"lat":51.9717021576889,"lng":5.08114108361761,"id":67,"name":"Golfbaan De Kroonprins","address":"Merwedekade 8, 4131 NZ Vianen, Nederland, Vianen","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Merwedekade%208%2C%204131%20NZ%20Vianen%2C%20Nederland%2C%20Vianen%2C%20Netherlands","imglink":""},{"lat":50.84143,"lng":4.5127,"id":68,"name":"The National Golf Brussels (2) - screen 2","address":"Du Roy de Blicquylaan 7, 1933 Zaventem, Sterrebeek","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Du%20Roy%20de%20Blicquylaan%207%2C%201933%20Zaventem%2C%20Sterrebeek%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/the-national.jpg"},{"lat":51.513630270956,"lng":5.75920931264167,"id":69,"name":"Golfbaan Stippelberg (2) - screen 2","address":"Hooizak 7, 5761 RZ Bakel, Noord-Brabant","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Hooizak%207%2C%205761%20RZ%20Bakel%2C%20Noord-Brabant%2C%20Netherlands","imglink":""},{"lat":50.7298105226225,"lng":4.59980800901725,"id":70,"name":"Golf de La Bawette Outdoor","address":"Chau. du Château de Bawette 5, 1300 Wavre, Wavre","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Chau.%20du%20Ch%C3%A2teau%20de%20Bawette%205%2C%201300%20Wavre%2C%20Wavre%2C%20Belgium","imglink":""},{"lat":50.8233512769091,"lng":4.2709419536746,"id":71,"name":"Royal Amicale Anderlecht Golf Club","address":"Schollestraat 1 Brussels, 1070 Anderlecht, Anderlecht","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Schollestraat%201%20Brussels%2C%201070%20Anderlecht%2C%20Anderlecht%2C%20Belgium","imglink":""},{"lat":51.4793314281282,"lng":3.63885114912728,"id":72,"name":"Golfbaan De Zeeuwsche","address":"Paukenweg 1, 4337 WH Middelburg, Nederland, Middelburg","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Paukenweg%201%2C%204337%20WH%20Middelburg%2C%20Nederland%2C%20Middelburg%2C%20Netherlands","imglink":""},{"lat":52.2559506396178,"lng":5.17023560985919,"id":73,"name":"Golfpark Spandersbosch","address":"Sportpark Crailoo, 1222 AA Hilversum, Nederland, Hilversum","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Sportpark%20Crailoo%2C%201222%20AA%20Hilversum%2C%20Nederland%2C%20Hilversum%2C%20Netherlands","imglink":""},{"lat":52.8707830549019,"lng":5.54460882106178,"id":74,"name":"Golfclub Gaasterland","address":"Sminkewei 10, 8567 HB Oudemirdum, Nederland, Oudemirdum","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Sminkewei%2010%2C%208567%20HB%20Oudemirdum%2C%20Nederland%2C%20Oudemirdum%2C%20Netherlands","imglink":""},{"lat":50.548608150414,"lng":5.2018856139409,"id":75,"name":"Naxhelet Golf Club","address":"Rue Naxhelet 1, 4520 Wanze, Wanze","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Rue%20Naxhelet%201%2C%204520%20Wanze%2C%20Wanze%2C%20Belgium","imglink":""},{"lat":51.9851921545635,"lng":6.7685567119083,"id":76,"name":"Golfbaan de Voortwisch","address":"Vredenseweg 150, 7113 AE Winterswijk Henxel, Nederland, Winterswijk","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Vredenseweg%20150%2C%207113%20AE%20Winterswijk%20Henxel%2C%20Nederland%2C%20Winterswijk%2C%20Netherlands","imglink":""},{"lat":52.0680358877367,"lng":5.21148183712584,"id":77,"name":"Golfbaan Kromme Rijn","address":"Sportlaan 6, 3981 HP Bunnik, Nederland, Bunnik","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Sportlaan%206%2C%203981%20HP%20Bunnik%2C%20Nederland%2C%20Bunnik%2C%20Netherlands","imglink":""},{"lat":51.8171608513189,"lng":4.74567552144029,"id":78,"name":"Crayestein Golf","address":"Baanhoekweg 50, 3313 LP Dordrecht, Nederland, Dordrecht","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Baanhoekweg%2050%2C%203313%20LP%20Dordrecht%2C%20Nederland%2C%20Dordrecht%2C%20Netherlands","imglink":""},{"lat":50.8663641628663,"lng":2.88859292385384,"id":79,"name":"Ieper Open Golf Club","address":"Dehemlaan 24, 8900 Ieper, Ieper","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Dehemlaan%2024%2C%208900%20Ieper%2C%20Ieper%2C%20Belgium","imglink":""},{"lat":52.4541275779078,"lng":6.07155526321699,"id":80,"name":"Hattemse Golf & Country Club","address":"Veenwal 11, 8051 AS Hattem, Nederland, Hattem","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Veenwal%2011%2C%208051%20AS%20Hattem%2C%20Nederland%2C%20Hattem%2C%20Netherlands","imglink":""},{"lat":50.9699808766104,"lng":5.55704458848721,"id":81,"name":"Spiegelven Golfclub Indoor - screen 1","address":"Wiemesmeerstraat 109, 3600 Genk, Genk","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Wiemesmeerstraat%20109%2C%203600%20Genk%2C%20Genk%2C%20Belgium","imglink":""},{"lat":50.9699808766104,"lng":5.55704458848721,"id":82,"name":"Spiegelven Golfclub Outdoor - screen 2","address":"Wiemesmeerstraat 109, 3600 Genk, Genk","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Wiemesmeerstraat%20109%2C%203600%20Genk%2C%20Genk%2C%20Belgium","imglink":""},{"lat":51,"lng":4.1,"id":85,"name":"test - Screen 3","address":"test adress 1234, belgium 1234, test","mapsUrl":"https://www.google.com/maps/search/?api=1&query=test%20adress%201234%2C%20belgium%201234%2C%20test%2C%20Belgium","imglink":"https://www.golfmedia.be/screen-images/royal-hainaut.jpg"}],"tileUrl":""};
+    const screens = mapData.screens || [];
+
+    function addTiles(map) {
+      const streetTiles = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+      }).addTo(map);
+      if (!mapData.tileUrl) {
+        streetTiles();
+        return;
+      }
+      const tiles = L.tileLayer(mapData.tileUrl, {
+        tileSize: 512, zoomOffset: -1, crossOrigin: true,
+        attribution: '&copy; MapTiler &copy; OpenStreetMap contributors'
+      }).addTo(map);
+      tiles.once('tileerror', () => {
+        tiles.remove();
+        streetTiles();
+      });
+    }
+
+    const map = window.L ? L.map('map') : null;
+    const golfIcon = map && L.icon({
+      iconUrl: 'https://golf-media.github.io/maps/golf_hole_icon.png',
+      iconSize: [45, 45],
+      iconAnchor: [22, 22],
+      popupAnchor: [0, -45]
+    });
+
+    const sidebar = document.getElementById("sidebar");
+    const clubList = document.getElementById("club-list");
+    const clubSearch = document.getElementById("club-search");
+    const clubCountNumber = document.getElementById("club-count-number");
+
+    const bounds = [];
+    const items = [];
+
+    clubCountNumber.textContent = screens.length;
+    if (!map) document.getElementById('map-status').textContent = 'The map could not load. Screen addresses are listed below.';
+
+    screens.forEach((screen) => {
+      const name = escapeHtml(screen.name);
+      const address = escapeHtml(screen.address);
+      const point = Number.isFinite(screen.lat) && Number.isFinite(screen.lng) ? [screen.lat, screen.lng] : null;
+
+      const popupHTML =
+        '<div class="popup-title">' + name + '</div>' +
+        '<div class="popup-address">' + address + '</div>' +
+        (screen.imglink ? '<img referrerpolicy="no-referrer" src="' + escapeHtml(screen.imglink) + '" alt="' + name + '">' : '');
+
+      const marker = map && point && L.marker(point, { icon: golfIcon })
+        .addTo(map)
+        .bindPopup(popupHTML);
+
+      const item = document.createElement(!marker && screen.mapsUrl ? 'a' : 'button');
+      item.className = "sidebar-item";
+      item.dataset.search = [screen.name, screen.address, screen.id].join(' ').toLowerCase();
+
+      item.innerHTML =
+        '<span class="club-name">' + name + '</span>' +
+        '<span class="club-address">' + address + '</span>' +
+        (point ? '' : '<span class="club-address">Map position unavailable</span>');
+      if (item.tagName === 'A') {
+        item.href = screen.mapsUrl;
+        item.target = '_blank';
+        item.rel = 'noopener noreferrer';
+      } else {
+        item.type = 'button';
+        item.disabled = !marker;
+      }
+      if (marker) {
+        bounds.push(point);
+        item.addEventListener('click', () => {
+          clubList.querySelector('.active')?.classList.remove('active');
+          item.classList.add('active');
+          map.setView(point, 14);
+          marker.openPopup();
+        });
+      }
+
+      clubList.appendChild(item);
+      items.push(item);
+    });
+
+    clubSearch.addEventListener("input", () => {
+      const query = clubSearch.value.trim().toLowerCase();
+
+      items.forEach(item => {
+        item.style.display = item.dataset.search.includes(query) ? "" : "none";
+      });
+    });
+
+    if (bounds.length) {
+      map.fitBounds(bounds, {
+        padding: [24, 24],
+        maxZoom: 13
+      });
+    } else if (map) {
+      map.setView([50.5039, 4.4699], 8);
+    }
+    if (map) addTiles(map);
+
+    const toggleBtn = document.getElementById("toggle-btn");
+
+    toggleBtn.addEventListener("click", () => {
+      sidebar.classList.toggle("closed");
+      toggleBtn.textContent = sidebar.classList.contains("closed") ? "›" : "‹";
+
+      setTimeout(() => {
+        map?.invalidateSize();
+      }, 230);
+    });
+  </script>
+</body>
+</html>
